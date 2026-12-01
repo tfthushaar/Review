@@ -10,47 +10,76 @@
   <link rel="stylesheet" href="/assets/styles.css">
   <script type="module" src="/assets/app.js"></script>
 </head>
-<body>
-  <p class="loading" id="loading">Loading…</p>
+<body class="stand-page">
+  <div class="loading" id="loading" role="status"><span class="spinner" aria-hidden="true"></span>Loading…</div>
 
-  <main class="card" id="app" hidden>
-    <header class="head">
-      <p class="eyebrow">Thanks for visiting</p>
-      <h1 id="name"></h1>
-      <p class="lede">Tap a few words and we’ll draft a short Google review for you. You can change anything before you post it.</p>
+  <div class="shell" id="app" hidden>
+    <header class="hero">
+      <div class="monogram" id="monogram" aria-hidden="true"></div>
+      <div class="hero-text">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span><span id="eyebrow">Thanks for visiting</span></p>
+        <h1 id="name"></h1>
+        <p class="lede">Tap a few words and we’ll draft a short Google review for you. You can change anything before you post it.</p>
+      </div>
     </header>
 
-    <section class="block">
-      <h2 id="feel-h">How was it?</h2>
-      <div class="feels" role="radiogroup" aria-labelledby="feel-h" id="feels"></div>
+    <main class="layout">
+      <section class="card pick" aria-label="Your picks">
+        <div class="block">
+          <h2 id="feel-h">How was it?</h2>
+          <div class="feels" role="radiogroup" aria-labelledby="feel-h" id="feels"></div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <h2 id="liked-h">What stood out?</h2>
+            <span class="hint" id="count-hint">Pick up to 6</span>
+          </div>
+          <div class="chips" role="group" aria-labelledby="liked-h" id="chips"></div>
+        </div>
+
+        <div class="block" id="improve-block">
+          <h3 class="soft-h" id="improve-h">Could be better</h3>
+          <div class="chips chips--soft" role="group" aria-labelledby="improve-h" id="improve"></div>
+        </div>
+      </section>
+
+      <aside class="card panel" aria-labelledby="review-h">
+        <div class="panel-head">
+          <h2 id="review-h">Your review</h2>
+          <button type="button" class="ghost-btn" id="again" hidden><span aria-hidden="true">↻</span> Try another</button>
+        </div>
+
+        <ol class="empty-steps" id="empty">
+          <li><span><strong>Pick</strong> how it went and a few things that stood out.</span></li>
+          <li><span><strong>Tap Write my review.</strong> Your draft appears here, and you can edit it.</span></li>
+          <li><span><strong>Copy &amp; post</strong> opens Google. Tap the stars, then paste.</span></li>
+        </ol>
+
+        <div class="draft" id="draft-box" hidden>
+          <label class="visually-hidden" for="draft">Your review</label>
+          <textarea id="draft" rows="6" spellcheck="true"></textarea>
+          <p class="steps">On Google, tap the stars, then press and hold the text box and tap <strong>Paste</strong>.</p>
+        </div>
+
+        <div class="actions" id="actions">
+          <button type="button" class="btn btn--primary" id="write" disabled>Pick a few words first</button>
+          <button type="button" class="btn btn--post" id="post" hidden>Copy &amp; post on Google</button>
+        </div>
+
+        <p class="own" id="own"><a id="own-link" href="#">Rather write your own? Open Google</a></p>
+      </aside>
+    </main>
+  </div>
+
+  <div class="shell shell--center" id="missing" hidden>
+    <section class="card notice">
+      <h1 id="missing-title">This stand isn’t set up yet</h1>
+      <p class="lede" id="missing-text">Please let the staff know. Thank you!</p>
+      <button type="button" class="btn btn--primary" id="retry" hidden>Try again</button>
+      <p class="staff" id="staff" hidden><a id="staff-link" href="/admin">Staff: set up this stand</a></p>
     </section>
-
-    <section class="block">
-      <h2 id="liked-h">What stood out? <span class="hint" id="count-hint">Pick up to 6</span></h2>
-      <div class="chips" role="group" aria-labelledby="liked-h" id="chips"></div>
-      <h3 class="soft-h" id="improve-h">Could be better</h3>
-      <div class="chips chips--soft" role="group" aria-labelledby="improve-h" id="improve"></div>
-    </section>
-
-    <button type="button" class="btn btn--primary" id="write" disabled>Pick a few words first</button>
-
-    <section class="draft" id="draft-box" hidden>
-      <div class="draft-top">
-        <label for="draft">Your review</label>
-        <button type="button" class="link-btn" id="again">↻ Try another</button>
-      </div>
-      <textarea id="draft" rows="5" spellcheck="true"></textarea>
-      <button type="button" class="btn btn--post" id="post">Copy &amp; post on Google</button>
-      <p class="steps">On Google, tap the stars, then press and hold the text box and tap <strong>Paste</strong>.</p>
-    </section>
-
-    <p class="own" id="own"><a id="own-link" href="#">Rather write your own? Go straight to Google</a></p>
-  </main>
-
-  <main class="card" id="missing" hidden>
-    <h1>This stand isn’t set up yet</h1>
-    <p class="lede">Please let the restaurant staff know. Thank you!</p>
-  </main>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <noscript><p class="loading">Please turn on JavaScript to leave a review.</p></noscript>

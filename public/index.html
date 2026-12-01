@@ -4,27 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#c2410c">
-  <meta name="description" content="NFC review stands for restaurants. Customers tap, pick a few words, and post a Google review in seconds.">
+  <meta name="description" content="NFC review stands for local businesses. Customers tap, pick a few words, and post a Google review in seconds.">
   <title>Tap to Review</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
-  <main class="card landing">
-    <p class="eyebrow">NFC review stands</p>
-    <h1>Tap to Review</h1>
-    <p class="lede">Customers tap their phone on the stand, pick a few words about their meal, and get a short review draft they can edit and post on Google. Nothing to install, no sign-up.</p>
+  <div class="shell">
+    <header class="hero landing-hero">
+      <div class="monogram" aria-hidden="true">★</div>
+      <div class="hero-text">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>NFC review stands</p>
+        <h1>Tap to Review</h1>
+        <p class="lede">Customers tap their phone on the stand, pick a few words about their visit, and get a short review draft they can edit and post on Google. Nothing to install, no sign-up.</p>
+      </div>
+    </header>
 
-    <section class="block">
-      <h2>How it works</h2>
-      <ol>
-        <li>Tap the stand. This page opens in the phone’s browser.</li>
-        <li>Pick how it went and a few things that stood out.</li>
-        <li>Check the draft, then tap <strong>Copy &amp; post on Google</strong> and paste it.</li>
-      </ol>
-    </section>
+    <h2 class="section-title">Try a demo stand</h2>
+    <div class="grid-fill">
+      <a class="card demo-card" href="/r/demo">
+        <span class="kind">Restaurant</span>
+        <h3>Spice Route Kitchen</h3>
+        <p>Dishes, service, ambience.</p>
+      </a>
+      <a class="card demo-card" href="/r/demo-salon">
+        <span class="kind">Salon</span>
+        <h3>Glow Studio</h3>
+        <p>Haircut, hygiene, being listened to.</p>
+      </a>
+      <a class="card demo-card" href="/r/demo-gym">
+        <span class="kind">Gym</span>
+        <h3>Iron Yard Fitness</h3>
+        <p>Equipment, trainers, crowd levels.</p>
+      </a>
+    </div>
 
-    <a class="btn btn--primary" href="/r/demo">Try the demo stand</a>
-  </main>
+    <h2 class="section-title">How it works</h2>
+    <div class="grid-fill how">
+      <div class="card"><h3>Tap the stand</h3><p>The review page opens in the phone’s browser in about a second.</p></div>
+      <div class="card"><h3>Pick a few words</h3><p>How it went, plus the things that stood out, good or not.</p></div>
+      <div class="card"><h3>Copy &amp; post</h3><p>Check the draft, then tap once to copy it and open Google.</p></div>
+    </div>
+
+    <footer class="foot">
+      <span>Every customer sees the same Google button, whatever they pick.</span>
+      <a href="/admin">Admin</a>
+    </footer>
+  </div>
 </body>
 </html>

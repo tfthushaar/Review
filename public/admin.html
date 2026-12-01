@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#c2410c">
+  <title>Admin · Tap to Review</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/admin.css">
+  <script type="module" src="/assets/admin.js"></script>
+</head>
+<body class="admin-page">
+  <div class="loading" id="loading" role="status"><span class="spinner" aria-hidden="true"></span>Loading…</div>
+
+  <!-- Sign in -->
+  <div class="shell shell--center" id="signin" hidden>
+    <form class="card signin" id="signin-form" novalidate>
+      <div class="brand"><img src="/favicon.svg" alt="" width="36" height="36"> Tap to Review</div>
+      <h1>Admin sign in</h1>
+      <label class="field">
+        <span>Username</span>
+        <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p class="form-error" id="signin-error" role="alert" hidden></p>
+      <button class="btn btn--primary" type="submit" id="signin-btn">Sign in</button>
+    </form>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace" id="workspace" hidden>
+    <header class="topbar">
+      <div class="brand"><img src="/favicon.svg" alt="" width="32" height="32"> Tap to Review <span class="tag">Admin</span></div>
+      <button type="button" class="btn btn--quiet btn--small" id="signout">Sign out</button>
+    </header>
+
+    <aside class="card sidebar" aria-label="Stands">
+      <div class="side-head">
+        <h2>Stands <span class="count" id="count"></span></h2>
+        <button type="button" class="btn btn--primary btn--small" id="new">+ New</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search stands" aria-label="Search stands">
+      <ul class="stand-list" id="list"></ul>
+      <p class="side-empty" id="list-empty" hidden>No stands yet. Tap <strong>+ New</strong> to set up your first one.</p>
+    </aside>
+
+    <main class="card editor" aria-labelledby="editor-title">
+      <form id="form" novalidate>
+        <div class="editor-head">
+          <div>
+            <p class="eyebrow" id="editor-kind">New stand</p>
+            <h1 id="editor-title">Set up a stand</h1>
+          </div>
+          <span class="status" id="status"></span>
+        </div>
+
+        <div class="fields">
+          <label class="field">
+            <span>Business name</span>
+            <input id="f-name" maxlength="80" autocomplete="off" placeholder="e.g. Anand Bhavan">
+          </label>
+          <label class="field">
+            <span>Business type</span>
+            <select id="f-type"></select>
+          </label>
+          <label class="field">
+            <span>Stand ID <small>the end of the NFC link</small></span>
+            <input id="f-id" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. anand-bhavan">
+          </label>
+          <div class="field">
+            <span>Brand colour</span>
+            <div class="color-row">
+              <input id="f-accent-pick" type="color" value="#c2410c" aria-label="Pick brand colour">
+              <input id="f-accent" maxlength="7" placeholder="#c2410c" aria-label="Brand colour hex code" spellcheck="false">
+            </div>
+          </div>
+          <label class="field">
+            <span>Google Place ID <small><a href="https://developers.google.com/maps/documentation/places/web-service/place-id" target="_blank" rel="noopener">find it</a></small></span>
+            <input id="f-place" maxlength="300" autocomplete="off" spellcheck="false" placeholder="ChIJ…">
+          </label>
+          <label class="field">
+            <span>or Google review link <small>optional</small></span>
+            <input id="f-url" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://g.page/r/…/review">
+          </label>
+        </div>
+
+        <div class="link-box" id="link-box" hidden>
+          <span class="link-label">NFC link</span>
+          <code id="nfc-link"></code>
+          <button type="button" class="btn btn--quiet btn--small" id="copy-link">Copy</button>
+          <a class="btn btn--quiet btn--small" id="open-link" target="_blank" rel="noopener">Open ↗</a>
+        </div>
+
+        <section class="chip-editor">
+          <div class="chip-head">
+            <h2>What stood out <small id="liked-count"></small></h2>
+            <button type="button" class="link-btn" id="reset-chips">Reset to preset</button>
+          </div>
+          <p class="help">“Chip” is what the customer taps. “In a sentence” is how it reads in the review.</p>
+          <div class="rows" id="liked-rows"></div>
+          <button type="button" class="btn btn--quiet btn--small add" data-add="liked">+ Add chip</button>
+        </section>
+
+        <section class="chip-editor">
+          <div class="chip-head">
+            <h2>Could be better <small id="improve-count"></small></h2>
+          </div>
+          <div class="rows" id="improve-rows"></div>
+          <button type="button" class="btn btn--quiet btn--small add" data-add="improve">+ Add chip</button>
+        </section>
+
+        <div class="messages" id="messages" role="alert" hidden></div>
+
+        <div class="editor-actions">
+          <button type="submit" class="btn btn--primary" id="save">Save stand</button>
+          <button type="button" class="btn btn--danger" id="delete" hidden>Delete</button>
+        </div>
+      </form>
+    </main>
+
+    <section class="card preview" aria-label="Live preview">
+      <div class="preview-head">
+        <h2>Live preview</h2>
+        <span class="hint">What customers see</span>
+      </div>
+      <div class="phone"><iframe id="preview" title="Customer page preview" src="/r.html?preview=1"></iframe></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

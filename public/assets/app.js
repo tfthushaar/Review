@@ -1,21 +1,27 @@
 import {
-  FEELS, MAX_PICKS, getRestaurant, resolvePicks, inferFeel, composeDraft, reviewLink,
+  FEELS, MAX_PICKS, STAND_ID, isRenderable, resolvePicks, inferFeel, composeDraft, reviewLink,
 } from './rules.js';
 
 const AI_TIMEOUT_MS = 12_000;
+const DEFAULT_ACCENT = '#c2410c';
+
+// Inside the admin's live preview: the stand arrives by postMessage instead
+// of being loaded, and nothing navigates away.
+const PREVIEW = new URLSearchParams(location.search).has('preview') && window.parent !== window;
 
 const el = (id) => document.getElementById(id);
 const ui = {
   loading: el('loading'), app: el('app'), missing: el('missing'),
-  name: el('name'), feels: el('feels'), chips: el('chips'), improve: el('improve'),
-  improveH: el('improve-h'), countHint: el('count-hint'),
-  write: el('write'), draftBox: el('draft-box'), draft: el('draft'), again: el('again'),
+  missingTitle: el('missing-title'), missingText: el('missing-text'), retry: el('retry'),
+  staff: el('staff'), staffLink: el('staff-link'),
+  name: el('name'), monogram: el('monogram'), feels: el('feels'), chips: el('chips'), improve: el('improve'),
+  improveBlock: el('improve-block'), countHint: el('count-hint'),
+  empty: el('empty'), write: el('write'), draftBox: el('draft-box'), draft: el('draft'), again: el('again'),
   post: el('post'), own: el('own'), ownLink: el('own-link'), toast: el('toast'),
 };
 
 const state = {
-  id: '',
-  restaurant: null,
+  stand: null,
   feel: null,
   picks: [], // chip ids, in the order tapped
   variant: 0,
@@ -25,14 +31,44 @@ const state = {
   copyFailed: false,
 };
 
-function restaurantIdFromUrl() {
+// A malformed escape in a tag's URL (e.g. /r/50%) must still end on the
+// "not set up" message, never a spinner that spins forever.
+function standIdFromUrl() {
   const parts = location.pathname.split('/').filter(Boolean);
-  if (parts[0] === 'r' && parts[1]) return decodeURIComponent(parts[1]);
-  return new URLSearchParams(location.search).get('id') || '';
+  let raw = parts[0] === 'r' && parts[1] ? parts[1] : new URLSearchParams(location.search).get('id') || '';
+  try { raw = decodeURIComponent(raw); } catch { return ''; }
+  return raw.toLowerCase();
 }
 
 function selectionKey() {
   return (state.feel || '') + '|' + state.picks.join(',');
+}
+
+// ---------------------------------------------------------------- look
+
+function initials(name) {
+  const words = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '?').slice(0, 2);
+  return letters.toUpperCase();
+}
+
+// Relative luminance per WCAG, to pick readable text on the accent colour.
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function applyAccent(color) {
+  const accent = typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color : DEFAULT_ACCENT;
+  const root = document.documentElement.style;
+  root.setProperty('--accent', accent);
+  // White text unless the accent is so light that dark text reads better.
+  const L = luminance(accent);
+  root.setProperty('--accent-ink', (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? '#ffffff' : '#1c1915');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', accent);
 }
 
 // ---------------------------------------------------------------- rendering
@@ -74,6 +110,32 @@ function makeChip(chip) {
   return b;
 }
 
+function render(stand) {
+  state.stand = stand;
+  // Keep taps that still make sense (matters while the admin edits a preview).
+  const known = new Set([...stand.chips, ...(stand.improve || [])].map((x) => x.id));
+  state.picks = state.picks.filter((id) => known.has(id)).slice(0, MAX_PICKS);
+
+  document.title = `Review ${stand.name}`;
+  ui.name.textContent = stand.name;
+  ui.monogram.textContent = initials(stand.name);
+  applyAccent(stand.accent);
+
+  ui.chips.replaceChildren(...stand.chips.map(makeChip));
+  const improve = stand.improve || [];
+  ui.improve.replaceChildren(...improve.map(makeChip));
+  ui.improveBlock.hidden = improve.length === 0;
+
+  const link = reviewLink(stand);
+  if (link) ui.ownLink.href = link;
+  ui.own.hidden = !link;
+
+  ui.loading.hidden = true;
+  ui.missing.hidden = true;
+  ui.app.hidden = false;
+  refresh();
+}
+
 function refresh() {
   for (const b of ui.feels.children) {
     b.setAttribute('aria-checked', String(b.dataset.id === state.feel));
@@ -90,23 +152,31 @@ function refresh() {
   ui.countHint.classList.toggle('is-full', full);
 
   // Before the first draft, or once the picks change, the main button writes
-  // (or rewrites) the draft. Otherwise the draft's own buttons take over.
+  // (or rewrites) the draft. With a current draft, posting takes over.
   const hasDraft = !ui.draftBox.hidden;
-  const showWrite = !hasDraft || state.draftFor !== selectionKey();
+  const stale = hasDraft && state.draftFor !== selectionKey();
+  const showWrite = !hasDraft || stale;
+  ui.empty.hidden = hasDraft;
   ui.write.hidden = !showWrite;
   ui.write.disabled = state.busy || state.picks.length === 0;
   if (state.busy) ui.write.textContent = 'Writing your review…';
   else if (state.picks.length === 0) ui.write.textContent = 'Pick a few words first';
-  else if (hasDraft) ui.write.textContent = 'Update my review';
+  else if (stale) ui.write.textContent = 'Update review';
   else ui.write.textContent = 'Write my review';
   ui.write.classList.toggle('is-busy', state.busy && showWrite);
-  ui.again.textContent = state.busy && !showWrite ? 'Writing…' : '↻ Try another';
-  ui.again.disabled = state.busy;
+
+  ui.post.hidden = !hasDraft;
   ui.post.disabled = state.busy;
+  if (state.copyFailed) ui.post.textContent = 'Open Google';
+  else ui.post.textContent = stale ? 'Copy & post' : 'Copy & post on Google';
+
+  ui.again.hidden = !hasDraft || stale;
+  ui.again.disabled = state.busy;
+  ui.again.lastChild.textContent = state.busy && !showWrite ? ' Writing…' : ' Try another';
 }
 
 let toastTimer = 0;
-function toast(message, ms = 2600) {
+function toast(message, ms = 2800) {
   ui.toast.textContent = message;
   ui.toast.classList.add('is-on');
   clearTimeout(toastTimer);
@@ -115,12 +185,17 @@ function toast(message, ms = 2600) {
 
 // ---------------------------------------------------------------- drafting
 
-async function askAi(body) {
+// Customers draft from the saved stand. The admin's live preview drafts from
+// the stand as it is in the editor, through the signed-in admin API.
+async function askAi(picksBody) {
   if (!state.aiAvailable) return null;
+  const [url, body] = PREVIEW
+    ? ['/api/admin', { action: 'draft', stand: state.stand, ...picksBody }]
+    : ['/api/generate', { restaurant: state.stand.id, version: state.stand.updatedAt, ...picksBody }];
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
   try {
-    const res = await fetch('/api/generate', {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -138,25 +213,27 @@ async function askAi(body) {
 }
 
 async function writeDraft() {
-  const picks = resolvePicks(state.restaurant, state.picks);
+  const stand = state.stand;
+  const picks = resolvePicks(stand, state.picks);
   if (!picks || state.busy) return;
   state.busy = true;
   const key = selectionKey();
   const variant = state.variant++;
   refresh();
 
-  const text = (await askAi({ restaurant: state.id, feel: state.feel, picks: state.picks, variant }))
+  const text = (await askAi({ feel: state.feel, picks: [...state.picks], variant }))
     || composeDraft(inferFeel(state.feel, picks), picks, variant);
 
   state.busy = false;
   state.draftFor = key;
+  state.copyFailed = false;
   ui.draft.value = text;
   ui.draftBox.hidden = false;
   ui.draftBox.classList.remove('is-fresh');
   void ui.draftBox.offsetWidth; // restart the arrive animation
   ui.draftBox.classList.add('is-fresh');
   refresh();
-  ui.draftBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  ui.draftBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // ---------------------------------------------------------------- posting
@@ -179,86 +256,114 @@ async function copyDraft(text) {
   }
 }
 
+function go(link) {
+  if (PREVIEW) toast('Preview: customers go to Google at this point.', 3500);
+  else location.href = link;
+}
+
 function onPost() {
   const text = ui.draft.value.trim();
   if (!text) {
     toast('Your review is empty. Write something or tap Try another.');
     return;
   }
-  const link = reviewLink(state.restaurant);
+  const link = reviewLink(state.stand);
   // Second tap after a failed copy: the customer copied by hand, just go.
   if (state.copyFailed && link) {
-    location.href = link;
+    go(link);
     return;
   }
   copyDraft(text).then((copied) => {
     if (!link) {
       toast(copied
-        ? 'Copied! On a live stand this opens the restaurant’s Google review box.'
-        : 'Demo stand: on a live stand this opens Google.', 4000);
+        ? 'Copied! This stand isn’t linked to a Google listing yet.'
+        : 'This stand isn’t linked to a Google listing yet.', 4000);
       return;
     }
     if (copied) {
       toast('Review copied ✓ Opening Google…');
-      setTimeout(() => { location.href = link; }, 900);
+      setTimeout(() => go(link), 900);
     } else {
       ui.draft.focus();
       ui.draft.select();
-      toast('Press and hold to copy your review, then tap Open Google.', 4500);
       state.copyFailed = true;
-      ui.post.textContent = 'Open Google';
+      refresh();
+      toast('Press and hold to copy your review, then tap Open Google.', 4500);
     }
   });
 }
 
 // ---------------------------------------------------------------- start
 
-function applyAccent(color) {
-  if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
-    document.documentElement.style.setProperty('--accent', color);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
-  }
-}
-
-function showMissing() {
+function showProblem({ title, text, retry = false, setupId = '' }) {
   ui.loading.hidden = true;
+  ui.app.hidden = true;
   ui.missing.hidden = false;
+  ui.missingTitle.textContent = title;
+  ui.missingText.textContent = text;
+  ui.retry.hidden = !retry;
+  ui.staff.hidden = !setupId;
+  if (setupId) ui.staffLink.href = `/admin?new=${encodeURIComponent(setupId)}`;
 }
 
-async function start() {
-  state.id = restaurantIdFromUrl();
-  let config;
-  try {
-    const res = await fetch('/restaurants.json');
-    config = await res.json();
-  } catch {
-    config = null;
+async function load() {
+  const id = standIdFromUrl();
+  if (!STAND_ID.test(id)) {
+    showProblem({ title: 'This stand isn’t set up yet', text: 'Please let the staff know. Thank you!' });
+    return;
   }
-  state.restaurant = getRestaurant(config, state.id);
-  if (!state.restaurant) return showMissing();
+  let res;
+  try {
+    res = await fetch(`/s/${encodeURIComponent(id)}`);
+  } catch {
+    showProblem({ title: 'Couldn’t load this page', text: 'Check your connection and try again.', retry: true });
+    return;
+  }
+  if (res.status === 404 || res.status === 403) {
+    showProblem({ title: 'This stand isn’t set up yet', text: 'Please let the staff know. Thank you!', setupId: id });
+    return;
+  }
+  const stand = res.ok ? await res.json().catch(() => null) : null;
+  if (!isRenderable(stand)) {
+    showProblem({ title: 'Couldn’t load this page', text: 'Something went wrong on our side. Please try again.', retry: true });
+    return;
+  }
+  render(stand);
+}
 
-  const r = state.restaurant;
-  document.title = `Review ${r.name}`;
-  ui.name.textContent = r.name;
-  applyAccent(r.accent);
-
+function init() {
   ui.feels.append(...FEELS.map(makeFeel));
-  ui.chips.append(...r.chips.map(makeChip));
-  const improve = r.improve || [];
-  ui.improve.append(...improve.map(makeChip));
-  ui.improveH.hidden = improve.length === 0;
-
-  const link = reviewLink(r);
-  if (link) ui.ownLink.href = link;
-  else ui.own.hidden = true;
-
   ui.write.addEventListener('click', writeDraft);
   ui.again.addEventListener('click', writeDraft);
   ui.post.addEventListener('click', onPost);
+  // Every way off the page goes through go(), so the preview never navigates.
+  ui.ownLink.addEventListener('click', (e) => {
+    if (!PREVIEW) return;
+    e.preventDefault();
+    go(ui.ownLink.href);
+  });
+  ui.retry.addEventListener('click', () => {
+    ui.missing.hidden = true;
+    ui.loading.hidden = false;
+    load();
+  });
 
-  refresh();
-  ui.loading.hidden = true;
-  ui.app.hidden = false;
+  if (!PREVIEW) {
+    load();
+    return;
+  }
+  const badge = document.createElement('div');
+  badge.className = 'preview-badge';
+  badge.textContent = 'Live preview';
+  document.body.append(badge);
+  document.body.classList.add('is-preview');
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== window.parent) return;
+    if (e.data?.type !== 'preview-stand') return;
+    if (isRenderable(e.data.stand)) render(e.data.stand);
+    else showProblem({ title: 'Nothing to preview yet', text: 'Add a business name and at least one chip.' });
+  });
+  window.parent.postMessage({ type: 'preview-ready' }, location.origin);
 }
 
-start();
+init();
