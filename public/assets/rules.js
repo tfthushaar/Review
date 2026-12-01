@@ -6,10 +6,10 @@ export const MAX_PICKS = 6;
 // How the customer felt overall. Shapes the tone of the draft only:
 // every feeling leads to the same Google button (no review gating).
 export const FEELS = [
-  { id: 'loved', emoji: '😍', label: 'Loved it', tone: 'very happy' },
-  { id: 'good', emoji: '🙂', label: 'Good', tone: 'happy' },
-  { id: 'okay', emoji: '😐', label: 'Okay', tone: 'it was fine, nothing special' },
-  { id: 'meh', emoji: '🙁', label: 'Not great', tone: 'disappointed' },
+  { id: 'loved', emoji: '😍', label: 'Loved it' },
+  { id: 'good', emoji: '🙂', label: 'Good' },
+  { id: 'okay', emoji: '😐', label: 'Okay' },
+  { id: 'meh', emoji: '🙁', label: 'Not great' },
 ];
 
 export function feelById(id) {
