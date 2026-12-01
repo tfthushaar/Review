@@ -1,0 +1,29 @@
+{
+  "demo": {
+    "name": "Spice Route Kitchen",
+    "demo": true,
+    "placeId": null,
+    "reviewUrl": null,
+    "accent": "#c2410c",
+    "chips": [
+      { "id": "biryani", "label": "Biryani", "say": "the biryani was excellent" },
+      { "id": "butter-chicken", "label": "Butter chicken", "say": "the butter chicken was rich and tasty" },
+      { "id": "dosa", "label": "Dosa", "say": "the dosa was crisp and fresh" },
+      { "id": "hot-fresh", "label": "Hot & fresh food", "say": "the food came out hot and fresh" },
+      { "id": "portions", "label": "Good portions", "say": "portions were generous" },
+      { "id": "friendly", "label": "Friendly staff", "say": "the staff were friendly" },
+      { "id": "quick", "label": "Quick service", "say": "service was quick" },
+      { "id": "ambience", "label": "Nice ambience", "say": "the ambience was nice" },
+      { "id": "clean", "label": "Clean", "say": "the place was clean" },
+      { "id": "family", "label": "Good for families", "say": "it's a good place to come with family" },
+      { "id": "value", "label": "Value for money", "say": "it's good value for money" }
+    ],
+    "improve": [
+      { "id": "slow", "label": "Slow service", "say": "service was a bit slow" },
+      { "id": "pricey", "label": "A bit pricey", "say": "it's a little on the pricey side" },
+      { "id": "noisy", "label": "Too noisy", "say": "it got quite noisy" },
+      { "id": "cold", "label": "Food was cold", "say": "some of the food was cold" },
+      { "id": "wait", "label": "Long wait for a table", "say": "we had a long wait for a table" }
+    ]
+  }
+}

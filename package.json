@@ -1,0 +1,9 @@
+{
+  "name": "tap-review",
+  "private": true,
+  "type": "module",
+  "description": "NFC review stands: tap, pick a few words, get a short review draft, post it on Google.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

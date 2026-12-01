@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#c2410c">
+  <title>Leave a review</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <p class="loading" id="loading">Loading…</p>
+
+  <main class="card" id="app" hidden>
+    <header class="head">
+      <p class="eyebrow">Thanks for visiting</p>
+      <h1 id="name"></h1>
+      <p class="lede">Tap a few words and we’ll draft a short Google review for you. You can change anything before you post it.</p>
+    </header>
+
+    <section class="block">
+      <h2 id="feel-h">How was it?</h2>
+      <div class="feels" role="radiogroup" aria-labelledby="feel-h" id="feels"></div>
+    </section>
+
+    <section class="block">
+      <h2 id="liked-h">What stood out? <span class="hint" id="count-hint">Pick up to 6</span></h2>
+      <div class="chips" role="group" aria-labelledby="liked-h" id="chips"></div>
+      <h3 class="soft-h" id="improve-h">Could be better</h3>
+      <div class="chips chips--soft" role="group" aria-labelledby="improve-h" id="improve"></div>
+    </section>
+
+    <button type="button" class="btn btn--primary" id="write" disabled>Pick a few words first</button>
+
+    <section class="draft" id="draft-box" hidden>
+      <div class="draft-top">
+        <label for="draft">Your review</label>
+        <button type="button" class="link-btn" id="again">↻ Try another</button>
+      </div>
+      <textarea id="draft" rows="5" spellcheck="true"></textarea>
+      <button type="button" class="btn btn--post" id="post">Copy &amp; post on Google</button>
+      <p class="steps">On Google, tap the stars, then press and hold the text box and tap <strong>Paste</strong>.</p>
+    </section>
+
+    <p class="own" id="own"><a id="own-link" href="#">Rather write your own? Go straight to Google</a></p>
+  </main>
+
+  <main class="card" id="missing" hidden>
+    <h1>This stand isn’t set up yet</h1>
+    <p class="lede">Please let the restaurant staff know. Thank you!</p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="loading">Please turn on JavaScript to leave a review.</p></noscript>
+</body>
+</html>
